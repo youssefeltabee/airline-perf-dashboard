@@ -204,14 +204,15 @@ def update_dashboard(year, month_range, carriers, delay_threshold):
             carriers = [carriers]
         filtered = filtered[filtered['Reporting_Airline'].isin(carriers)]
     
-    filtered = filtered[filtered['DepDelay'] <= delay_threshold]
+    filtered = filtered[filtered['DepDelay'] >= delay_threshold]
     
     stat_flights = f"{len(filtered):,}"
     stat_depdelay = f"{filtered['DepDelay'].mean():.1f} min" if len(filtered) > 0 else "N/A"
     stat_arrdelay = f"{filtered['ArrDelay'].mean():.1f} min" if len(filtered) > 0 else "N/A"
     stat_carriers = str(filtered['Reporting_Airline'].nunique()) if len(filtered) > 0 else "0"
     
-    pie_fig = px.pie(filtered, values='Flights', names='DistanceGroup', hole=0.4,
+    dist_data = filtered.groupby('DistanceGroup').size().reset_index(name='Flights')
+    pie_fig = px.pie(dist_data, values='Flights', names='DistanceGroup', hole=0.4,
                     color_discrete_sequence=px.colors.qualitative.Pastel)
     
     delay_by_carrier = filtered.groupby('Reporting_Airline')[['DepDelay', 'ArrDelay']].mean().reset_index()
@@ -238,7 +239,7 @@ def update_dashboard(year, month_range, carriers, delay_threshold):
                         hole=0.5, color_discrete_sequence=px.colors.qualitative.Bold)
     cancel_fig.update_layout(template='plotly_white', height=350)
     
-    monthly = filtered.groupby('Month')['Flights'].count().reset_index()
+    monthly = filtered.groupby('Month').size().reset_index(name='Flights')
     monthly_fig = px.line(monthly, x='Month', y='Flights', markers=True, 
                           line_shape='spline', color_discrete_sequence=[COLORS['secondary']])
     monthly_fig.update_layout(template='plotly_white', height=320, xaxis=dict(tickmode='linear'))
@@ -258,4 +259,4 @@ def update_dashboard(year, month_range, carriers, delay_threshold):
     return stat_flights, stat_depdelay, stat_arrdelay, stat_carriers, pie_fig, delay_fig, dist_fig, routes_fig, cancel_fig, monthly_fig, map_fig, violin_fig
 
 if __name__ == '__main__':
-    app.run(debug=True, port=8050)
+    app.run(debug=False, port=8050)
